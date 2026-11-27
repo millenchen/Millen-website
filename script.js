@@ -27,6 +27,8 @@ document.body.appendChild(ytDiv);
 window.onYouTubeIframeAPIReady = function () {
     ytPlayer = new YT.Player('yt-player', {
         videoId: 'xolAPOWtYVE',
+        width: '1',
+        height: '1',
         playerVars: {
             autoplay: 0,
             controls: 0,
@@ -34,17 +36,35 @@ window.onYouTubeIframeAPIReady = function () {
             fs: 0,
             loop: 1,
             playlist: 'xolAPOWtYVE',
-            origin: window.location.origin,
         },
         events: {
-            onReady: () => { ytReady = true; ytPlayer.setVolume(72); },
+            onReady: (e) => {
+                ytReady = true;
+                e.target.setVolume(72);
+                e.target.mute();
+                e.target.playVideo();
+                setTimeout(() => {
+                    e.target.stopVideo();
+                    e.target.unMute();
+                    e.target.setVolume(72);
+                }, 200);
+            },
+            onError: (e) => { console.warn('YT error:', e.data); }
         }
     });
 };
 
-function ytPlay()  { if (ytReady) ytPlayer.playVideo(); }
-function ytPause() { if (ytReady) ytPlayer.pauseVideo(); }
-function ytSetVolume(v) { if (ytReady) ytPlayer.setVolume(v); }
+function ytPlay() {
+    if (!ytReady) {
+        // Retry after 500ms kalau player belum siap
+        setTimeout(ytPlay, 500);
+        return;
+    }
+    ytPlayer.unMute();
+    ytPlayer.playVideo();
+}
+function ytPause()       { if (ytReady) ytPlayer.pauseVideo(); }
+function ytSetVolume(v)  { if (ytReady) ytPlayer.setVolume(v); }
 function ytGetDuration() { return ytReady ? ytPlayer.getDuration() : 0; }
 function ytGetTime()     { return ytReady ? ytPlayer.getCurrentTime() : 0; }
 function ytSeekTo(sec)   { if (ytReady) ytPlayer.seekTo(sec, true); }
