@@ -147,7 +147,7 @@ a {
     overflow: hidden;
 }
 
-
+#particles {
     position: absolute;
     inset: 0;
     width: 100%;
