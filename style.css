@@ -622,6 +622,23 @@ a {
     align-items: start;
     gap: 12%;
     border-top: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+}
+
+.about-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('assets/bg-dark.jpg') center 20% / cover no-repeat;
+    opacity: 0.07;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.about-section > * {
+    position: relative;
+    z-index: 1;
 }
 
 .about-section .section-heading {
@@ -645,6 +662,23 @@ a {
 
 .experience-section {
     border-top: 1px solid var(--line);
+    position: relative;
+    overflow: hidden;
+}
+
+.experience-section::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url('assets/bg-dark.jpg') center 60% / cover no-repeat;
+    opacity: 0.06;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.experience-section > * {
+    position: relative;
+    z-index: 1;
 }
 
 .section-heading-row {
