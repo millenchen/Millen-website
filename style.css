@@ -622,11 +622,14 @@ a {
     align-items: start;
     gap: 12%;
     border-top: 1px solid var(--line);
+}
+
+#about {
     position: relative;
     overflow: hidden;
 }
 
-.about-section::before {
+#about::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -636,7 +639,7 @@ a {
     pointer-events: none;
 }
 
-.about-section > * {
+#about > * {
     position: relative;
     z-index: 1;
 }
@@ -662,11 +665,14 @@ a {
 
 .experience-section {
     border-top: 1px solid var(--line);
+}
+
+#experience {
     position: relative;
     overflow: hidden;
 }
 
-.experience-section::before {
+#experience::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -676,7 +682,7 @@ a {
     pointer-events: none;
 }
 
-.experience-section > * {
+#experience > * {
     position: relative;
     z-index: 1;
 }
@@ -799,11 +805,14 @@ a {
 
 .skills-section {
     border-top: 1px solid var(--line);
+}
+
+#skills {
     position: relative;
     overflow: hidden;
 }
 
-.skills-section::before {
+#skills::before {
     content: '';
     position: absolute;
     inset: 0;
@@ -813,7 +822,7 @@ a {
     pointer-events: none;
 }
 
-.skills-section > * {
+#skills > * {
     position: relative;
     z-index: 1;
 }
