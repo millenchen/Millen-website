@@ -19,11 +19,6 @@ const ytScript = document.createElement('script');
 ytScript.src = 'https://www.youtube.com/iframe_api';
 document.head.appendChild(ytScript);
 
-// Hidden YouTube player container
-const ytDiv = document.createElement('div');
-ytDiv.id = 'yt-player';
-document.body.appendChild(ytDiv);
-
 window.onYouTubeIframeAPIReady = function () {
     ytPlayer = new YT.Player('yt-player', {
         videoId: 'xolAPOWtYVE',
