@@ -112,6 +112,7 @@ function resizeCanvas() {
     canvas.style.width  = W + 'px';
     canvas.style.height = H + 'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
+    offscreen = null; // force vinyl cache rebuild
     embers.forEach(e => resetEmber(e, true));
 }
 
@@ -279,93 +280,116 @@ function drawEmbers(time) {
 // ════════════════════════════════
 // ── VINYL ──
 // ════════════════════════════════
-function drawRecord(x, y, R) {
-    const edgeGrad = ctx.createRadialGradient(x-R*0.3, y-R*0.3, R*0.1, x, y, R);
+// ── Offscreen vinyl cache ──
+let offscreen = null, offCtx = null, cachedR = 0;
+
+function buildOffscreenVinyl(R) {
+    const size = Math.ceil(R * 2 + 4);
+    offscreen = document.createElement('canvas');
+    offscreen.width  = size;
+    offscreen.height = size;
+    offCtx = offscreen.getContext('2d');
+    const cx = size / 2, cy = size / 2;
+
+    // Base
+    const edgeGrad = offCtx.createRadialGradient(cx-R*0.3, cy-R*0.3, R*0.1, cx, cy, R);
     edgeGrad.addColorStop(0,   '#4a4a4a');
     edgeGrad.addColorStop(0.4, '#1a1a1a');
     edgeGrad.addColorStop(0.7, '#111');
     edgeGrad.addColorStop(1,   '#2c2c2c');
-    ctx.beginPath();
-    ctx.arc(x, y, R, 0, Math.PI*2);
-    ctx.fillStyle = edgeGrad;
-    ctx.fill();
+    offCtx.beginPath();
+    offCtx.arc(cx, cy, R, 0, Math.PI*2);
+    offCtx.fillStyle = edgeGrad;
+    offCtx.fill();
 
-    // Grooves
+    // Grooves — drawn once
     const grooveStart = R*0.26, grooveEnd = R*0.92;
     for (let i = 0; i < 38; i++) {
         const t = i/38;
         const r = grooveStart+(grooveEnd-grooveStart)*t;
-        const shimmer = 0.5+0.5*Math.sin(angle*2+t*Math.PI*6);
-        ctx.beginPath();
-        ctx.arc(x, y, r, 0, Math.PI*2);
-        ctx.strokeStyle = `hsl(0,0%,${26+shimmer*18}%)`;
-        ctx.lineWidth = 0.6;
-        ctx.stroke();
+        offCtx.beginPath();
+        offCtx.arc(cx, cy, r, 0, Math.PI*2);
+        offCtx.strokeStyle = `hsl(0,0%,${28+t*8}%)`;
+        offCtx.lineWidth = 0.7;
+        offCtx.stroke();
     }
 
-    ctx.beginPath();
-    ctx.arc(x, y, R, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(255,255,255,0.07)';
-    ctx.lineWidth = 2;
-    ctx.stroke();
+    // Rim
+    offCtx.beginPath();
+    offCtx.arc(cx, cy, R, 0, Math.PI*2);
+    offCtx.strokeStyle = 'rgba(255,255,255,0.07)';
+    offCtx.lineWidth = 2;
+    offCtx.stroke();
 
-    // Label
-    const labelR    = R*0.24;
-    const labelGrad = ctx.createRadialGradient(x-labelR*0.3, y-labelR*0.4, labelR*0.05, x, y, labelR);
+    // Label bg
+    const labelR = R*0.24;
+    const labelGrad = offCtx.createRadialGradient(cx-labelR*0.3, cy-labelR*0.4, labelR*0.05, cx, cy, labelR);
     labelGrad.addColorStop(0,   '#3a1a1a');
     labelGrad.addColorStop(0.5, '#1e0a0a');
     labelGrad.addColorStop(1,   '#0d0505');
-    ctx.beginPath();
-    ctx.arc(x, y, labelR, 0, Math.PI*2);
-    ctx.fillStyle = labelGrad;
-    ctx.fill();
-    ctx.beginPath();
-    ctx.arc(x, y, labelR, 0, Math.PI*2);
-    ctx.strokeStyle = 'rgba(180,30,30,0.5)';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
+    offCtx.beginPath();
+    offCtx.arc(cx, cy, labelR, 0, Math.PI*2);
+    offCtx.fillStyle = labelGrad;
+    offCtx.fill();
+    offCtx.beginPath();
+    offCtx.arc(cx, cy, labelR, 0, Math.PI*2);
+    offCtx.strokeStyle = 'rgba(180,30,30,0.5)';
+    offCtx.lineWidth = 1.5;
+    offCtx.stroke();
 
+    // Label text
+    offCtx.textAlign = 'center';
+    offCtx.textBaseline = 'middle';
+    offCtx.font = `bold ${labelR*0.18}px Impact, sans-serif`;
+    offCtx.fillStyle = 'rgba(220,180,120,0.9)';
+    offCtx.fillText('MILLEN', cx, cy - labelR*0.42);
+    offCtx.strokeStyle = 'rgba(180,30,30,0.6)';
+    offCtx.lineWidth = 0.8;
+    offCtx.beginPath();
+    offCtx.moveTo(cx - labelR*0.55, cy - labelR*0.28);
+    offCtx.lineTo(cx + labelR*0.55, cy - labelR*0.28);
+    offCtx.stroke();
+    offCtx.font = `${labelR*0.14}px Inter, sans-serif`;
+    offCtx.fillStyle = 'rgba(200,160,100,0.7)';
+    offCtx.fillText('SIDE A', cx, cy - labelR*0.14);
+    offCtx.font = `${labelR*0.12}px Inter, sans-serif`;
+    offCtx.fillStyle = 'rgba(160,120,80,0.6)';
+    offCtx.fillText('33\u2153 RPM', cx, cy + labelR*0.05);
+
+    // Spindle
+    offCtx.beginPath();
+    offCtx.arc(cx, cy, R*0.025, 0, Math.PI*2);
+    offCtx.fillStyle = '#050505';
+    offCtx.fill();
+    offCtx.strokeStyle = 'rgba(255,255,255,0.12)';
+    offCtx.lineWidth = 0.8;
+    offCtx.stroke();
+
+    cachedR = R;
+}
+
+function drawRecord(x, y, R) {
+    // Rebuild cache if size changed
+    if (!offscreen || Math.abs(cachedR - R) > 1) buildOffscreenVinyl(R);
+
+    const size = offscreen.width;
+    // Draw cached vinyl rotated
     ctx.save();
     ctx.translate(x, y);
     ctx.rotate(angle);
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.font = `bold ${labelR*0.18}px Impact, sans-serif`;
-    ctx.fillStyle = 'rgba(220,180,120,0.9)';
-    ctx.fillText('MILLEN', 0, -labelR*0.42);
-    ctx.strokeStyle = 'rgba(180,30,30,0.6)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath();
-    ctx.moveTo(-labelR*0.55, -labelR*0.28);
-    ctx.lineTo( labelR*0.55, -labelR*0.28);
-    ctx.stroke();
-    ctx.font = `${labelR*0.14}px Inter, sans-serif`;
-    ctx.fillStyle = 'rgba(200,160,100,0.7)';
-    ctx.fillText('SIDE A', 0, -labelR*0.14);
-    ctx.font = `${labelR*0.12}px Inter, sans-serif`;
-    ctx.fillStyle = 'rgba(160,120,80,0.6)';
-    ctx.fillText('33\u2153 RPM', 0, labelR*0.05);
+    ctx.drawImage(offscreen, -size/2, -size/2);
     ctx.restore();
 
-    // Spindle
-    ctx.beginPath();
-    ctx.arc(x, y, R*0.025, 0, Math.PI*2);
-    ctx.fillStyle = '#050505';
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-
-    // Glare
+    // Glare sweep — cheap, just one gradient rect on top
     const ga = angle*0.3;
     const glare = ctx.createLinearGradient(
-        x+Math.cos(ga)*R*0.6, y+Math.sin(ga)*R*0.6,
+        x+Math.cos(ga)*R*0.6,       y+Math.sin(ga)*R*0.6,
         x+Math.cos(ga+Math.PI)*R*0.6, y+Math.sin(ga+Math.PI)*R*0.6
     );
     glare.addColorStop(0,    'rgba(255,255,255,0)');
-    glare.addColorStop(0.45, 'rgba(255,255,255,0.022)');
-    glare.addColorStop(0.5,  'rgba(255,255,255,0.05)');
-    glare.addColorStop(0.55, 'rgba(255,255,255,0.022)');
+    glare.addColorStop(0.48, 'rgba(255,255,255,0.03)');
+    glare.addColorStop(0.5,  'rgba(255,255,255,0.055)');
+    glare.addColorStop(0.52, 'rgba(255,255,255,0.03)');
     glare.addColorStop(1,    'rgba(255,255,255,0)');
     ctx.save();
     ctx.beginPath();
