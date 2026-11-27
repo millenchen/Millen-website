@@ -602,8 +602,10 @@ function draw(time) {
     if (!prefersReducedMotion) requestAnimationFrame(draw);
 }
 
-resizeCanvas();
-requestAnimationFrame(draw);
+requestAnimationFrame(() => {
+    resizeCanvas();
+    requestAnimationFrame(draw);
+});
 window.addEventListener('resize', resizeCanvas);
 
 // ── SCROLL ANIMATION ──
