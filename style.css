@@ -624,22 +624,30 @@ a {
     border-top: 1px solid var(--line);
 }
 
-#about {
+/* ── Full-width background wrappers ── */
+.bg-wrap {
     position: relative;
+    width: 100%;
     overflow: hidden;
 }
 
-#about::before {
+.bg-wrap::before {
     content: '';
     position: absolute;
     inset: 0;
-    background: url('assets/bg-crown.jpg') center center / cover no-repeat;
-    opacity: 0.08;
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    opacity: 0.09;
     z-index: 0;
     pointer-events: none;
 }
 
-#about > * {
+.bg-crown::before  { background-image: url('assets/bg-crown.jpg');  background-position: center 30%; }
+.bg-knight::before { background-image: url('assets/bg-knight.jpg'); background-position: center 20%; }
+.bg-angel::before  { background-image: url('assets/bg-angel.jpg');  background-position: center center; }
+
+.bg-wrap > .section {
     position: relative;
     z-index: 1;
 }
@@ -665,26 +673,6 @@ a {
 
 .experience-section {
     border-top: 1px solid var(--line);
-}
-
-#experience {
-    position: relative;
-    overflow: hidden;
-}
-
-#experience::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url('assets/bg-knight.jpg') center center / cover no-repeat;
-    opacity: 0.07;
-    z-index: 0;
-    pointer-events: none;
-}
-
-#experience > * {
-    position: relative;
-    z-index: 1;
 }
 
 .section-heading-row {
@@ -805,26 +793,6 @@ a {
 
 .skills-section {
     border-top: 1px solid var(--line);
-}
-
-#skills {
-    position: relative;
-    overflow: hidden;
-}
-
-#skills::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: url('assets/bg-angel.jpg') center center / cover no-repeat;
-    opacity: 0.07;
-    z-index: 0;
-    pointer-events: none;
-}
-
-#skills > * {
-    position: relative;
-    z-index: 1;
 }
 
 .skills-grid {
