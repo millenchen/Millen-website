@@ -158,8 +158,8 @@ function cy() { return H*0.5; }
 
 function resizeCanvas() {
     dpr = Math.min(window.devicePixelRatio||1, 2);
-    W   = canvas.parentElement.offsetWidth  || window.innerWidth;
-    H   = canvas.parentElement.offsetHeight || window.innerHeight;
+    W   = window.innerWidth;
+    H   = window.innerHeight;
     canvas.width  = Math.round(W*dpr);
     canvas.height = Math.round(H*dpr);
     canvas.style.width  = W + 'px';
