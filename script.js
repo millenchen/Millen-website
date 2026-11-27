@@ -157,12 +157,13 @@ function cx() { return W*0.5; }
 function cy() { return H*0.5; }
 
 function resizeCanvas() {
-    const bounds = canvas.getBoundingClientRect();
     dpr = Math.min(window.devicePixelRatio||1, 2);
-    W   = bounds.width;
-    H   = bounds.height;
+    W   = canvas.parentElement.offsetWidth  || window.innerWidth;
+    H   = canvas.parentElement.offsetHeight || window.innerHeight;
     canvas.width  = Math.round(W*dpr);
     canvas.height = Math.round(H*dpr);
+    canvas.style.width  = W + 'px';
+    canvas.style.height = H + 'px';
     ctx.setTransform(dpr,0,0,dpr,0,0);
     embers.forEach(e => resetEmber(e, true));
     if (prefersReducedMotion) draw(performance.now());
@@ -602,7 +603,7 @@ function draw(time) {
     if (!prefersReducedMotion) requestAnimationFrame(draw);
 }
 
-requestAnimationFrame(() => {
+window.addEventListener('load', () => {
     resizeCanvas();
     requestAnimationFrame(draw);
 });
