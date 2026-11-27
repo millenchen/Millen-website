@@ -9,34 +9,55 @@ let targetRPM  = 0;
 let currentRPM = 0;
 let isPlaying  = false;
 
-// ── Audio ──
-const audio = new Audio('assets/Pantera - Cowboys From Hell (Official Music Video) [4K Remaster].mp3');
-audio.loop        = true;
-audio.volume      = 0.72;
-audio.crossOrigin = 'anonymous';
-
-let audioCtx = null, analyser = null, dataArray = null;
+// ── Audio via YouTube IFrame API ──
+let ytPlayer = null;
+let ytReady  = false;
 let beat = 0;
 
-function setupAnalyser() {
-    if (audioCtx) return;
-    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    const src = audioCtx.createMediaElementSource(audio);
-    analyser  = audioCtx.createAnalyser();
-    analyser.fftSize = 256;
-    analyser.smoothingTimeConstant = 0.75;
-    src.connect(analyser);
-    analyser.connect(audioCtx.destination);
-    dataArray = new Uint8Array(analyser.frequencyBinCount);
-}
+// Load YouTube IFrame API
+const ytScript = document.createElement('script');
+ytScript.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(ytScript);
 
+// Hidden YouTube player container
+const ytDiv = document.createElement('div');
+ytDiv.id = 'yt-player';
+document.body.appendChild(ytDiv);
+
+window.onYouTubeIframeAPIReady = function () {
+    ytPlayer = new YT.Player('yt-player', {
+        videoId: 'xolAPOWtYVE',
+        playerVars: {
+            autoplay: 0,
+            controls: 0,
+            disablekb: 1,
+            fs: 0,
+            loop: 1,
+            playlist: 'xolAPOWtYVE',
+            origin: window.location.origin,
+        },
+        events: {
+            onReady: () => { ytReady = true; ytPlayer.setVolume(72); },
+        }
+    });
+};
+
+function ytPlay()  { if (ytReady) ytPlayer.playVideo(); }
+function ytPause() { if (ytReady) ytPlayer.pauseVideo(); }
+function ytSetVolume(v) { if (ytReady) ytPlayer.setVolume(v); }
+function ytGetDuration() { return ytReady ? ytPlayer.getDuration() : 0; }
+function ytGetTime()     { return ytReady ? ytPlayer.getCurrentTime() : 0; }
+function ytSeekTo(sec)   { if (ytReady) ytPlayer.seekTo(sec, true); }
+
+// Beat simulation via time-based oscillation (YouTube API has no audio analyser)
+let beatSimTime = 0;
 function getBeatEnergy() {
-    if (!analyser) return 0;
-    analyser.getByteFrequencyData(dataArray);
-    let sum = 0;
-    const end = Math.min(13, dataArray.length);
-    for (let i = 0; i < end; i++) sum += dataArray[i];
-    return sum / end / 255;
+    if (!isPlaying) return 0;
+    beatSimTime += 0.016;
+    // Simulate kick pattern ~120bpm + some variation
+    const kick = Math.pow(Math.max(0, Math.sin(beatSimTime * 6.28 * 2.0)), 8);
+    const sub  = Math.pow(Math.max(0, Math.sin(beatSimTime * 6.28 * 1.0 + 0.3)), 4) * 0.4;
+    return Math.min(kick + sub, 1);
 }
 
 // ── Fire state ──
@@ -153,7 +174,7 @@ volWrap.innerHTML = `
 document.querySelector('.hero').appendChild(volWrap);
 
 function formatTime(sec) {
-    if (isNaN(sec)) return '0:00';
+    if (!sec || isNaN(sec)) return '0:00';
     const m = Math.floor(sec / 60);
     const s = Math.floor(sec % 60);
     return `${m}:${s.toString().padStart(2,'0')}`;
@@ -164,34 +185,34 @@ const timeCurrent = document.getElementById('time-current');
 const timeTotal   = document.getElementById('time-total');
 let isSeeking = false;
 
-// Update seekbar as song plays
-audio.addEventListener('timeupdate', () => {
-    if (isSeeking || !audio.duration) return;
-    seekSlider.value = (audio.currentTime / audio.duration) * 100;
-    timeCurrent.textContent = formatTime(audio.currentTime);
-});
+// Update seekbar every second from YouTube player
+setInterval(() => {
+    if (!isPlaying || isSeeking) return;
+    const dur = ytGetDuration();
+    const cur = ytGetTime();
+    if (dur > 0) {
+        seekSlider.value = (cur / dur) * 100;
+        timeCurrent.textContent = formatTime(cur);
+        timeTotal.textContent   = formatTime(dur);
+    }
+}, 500);
 
-audio.addEventListener('loadedmetadata', () => {
-    timeTotal.textContent = formatTime(audio.duration);
-});
-
-// Drag to seek
-seekSlider.addEventListener('mousedown', () => { isSeeking = true; });
+seekSlider.addEventListener('mousedown',  () => { isSeeking = true; });
 seekSlider.addEventListener('touchstart', () => { isSeeking = true; });
 seekSlider.addEventListener('input', () => {
-    if (!audio.duration) return;
-    timeCurrent.textContent = formatTime(audio.duration * seekSlider.value / 100);
+    const dur = ytGetDuration();
+    if (dur > 0) timeCurrent.textContent = formatTime(dur * seekSlider.value / 100);
 });
 seekSlider.addEventListener('change', () => {
-    if (!audio.duration) return;
-    audio.currentTime = audio.duration * seekSlider.value / 100;
+    const dur = ytGetDuration();
+    if (dur > 0) ytSeekTo(dur * seekSlider.value / 100);
     isSeeking = false;
 });
 seekSlider.addEventListener('mouseup',  () => { isSeeking = false; });
 seekSlider.addEventListener('touchend', () => { isSeeking = false; });
 
 document.getElementById('vol-slider').addEventListener('input', e => {
-    audio.volume = e.target.value / 100;
+    ytSetVolume(parseInt(e.target.value));
 });
 
 // ── Play/pause ──
@@ -202,11 +223,9 @@ function togglePlay() {
     isPlaying = !isPlaying;
     targetRPM = isPlaying ? 33 : 0;
     if (isPlaying) {
-        setupAnalyser();
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
-        audio.play().catch(() => {});
+        ytPlay();
     } else {
-        audio.pause();
+        ytPause();
     }
 }
 
