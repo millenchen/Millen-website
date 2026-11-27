@@ -1,0 +1,11 @@
+# macOS
+.DS_Store
+
+# Editor
+.vscode/
+
+# Audio files — jangan push ke GitHub (copyright)
+assets/*.mp3
+assets/*.mp4
+assets/*.wav
+assets/*.ogg
