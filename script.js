@@ -122,7 +122,7 @@ const flames = Array.from({ length: FLAME_COUNT }, (_, i) => ({
 }));
 
 // ── Embers ──
-const EMBER_COUNT = 60;
+const EMBER_COUNT = 30;
 const embers = Array.from({ length: EMBER_COUNT }, () => ({
     x:0, y:0, size:0, vx:0, vy:0, life:0, maxLife:0, phase: Math.random()*Math.PI*2,
 }));
@@ -328,13 +328,10 @@ function drawEmbers(time) {
         const pulse   = 0.6+Math.sin(time*0.012+e.phase)*0.4;
         const r       = e.size*(0.8+pulse*0.4);
         const bright  = 100+Math.round(pulse*105);
-        ctx.shadowColor = `rgba(255,115,18,${alpha*0.9})`;
-        ctx.shadowBlur  = r*6;
         ctx.beginPath();
         ctx.arc(e.x*W, e.y, r, 0, Math.PI*2);
         ctx.fillStyle = `rgba(255,${bright},28,${alpha})`;
         ctx.fill();
-        ctx.shadowBlur = 0;
     });
 }
 
